@@ -258,6 +258,8 @@ i.adj,b.adj{font-style:normal;font-weight:800;color:#7fd3ff;margin-left:4px}
 .lt{display:flex;gap:10px;align-items:center;text-align:left;padding:6px;background:rgba(0,0,0,.22);border:1px solid var(--line);cursor:pointer}.lt span{min-width:0}.lt b{display:block;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lt i{font-style:normal;font-size:12px;color:var(--mut)}.lt .th{width:46px;height:46px}
 .zm{margin-top:12px;display:flex;justify-content:center}.zm .md{max-width:100%;max-height:60vh;width:auto;height:auto}.zm .ph{width:100%;aspect-ratio:4/3}
 .close .jbs{grid-row:span 2}
+.pwbox{position:relative;display:block}.pwbox input{display:block;padding-right:54px}
+.eye{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;background:none;color:var(--mut);display:grid;place-items:center;border-radius:12px}.eye:hover{color:var(--gold)}.eye svg{width:24px;height:24px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;padding:12px 20px;border-radius:99px;background:#f7f1e1;color:#13241c;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:calc(100% - 32px);text-align:center}
 #toast[hidden]{display:none}
 </style>
@@ -289,7 +291,7 @@ i.adj,b.adj{font-style:normal;font-weight:800;color:#7fd3ff;margin-left:4px}
 #sc>div{margin:auto;width:100%;max-width:1040px;text-align:center}
 #sc h1{font-size:clamp(34px,6.5vw,72px)}#sc h2{font-size:clamp(26px,4.6vw,50px);margin-bottom:6px}
 #sc .lead{margin:16px auto 0}
-.in{animation:rise .8s both}.d1{animation-delay:.3s}.d2{animation-delay:.6s}.d3{animation-delay:.9s}.d4{animation-delay:1.2s}
+#sc .in{animation:rise .8s both}#sc .d1{animation-delay:.3s}#sc .d2{animation-delay:.6s}#sc .d3{animation-delay:.9s}#sc .d4{animation-delay:1.2s}
 .big{width:min(220px,40vw);height:auto;aspect-ratio:200/260;display:block;margin:0 auto 18px;filter:drop-shadow(0 0 40px rgba(236,198,94,.45))}
 .envb{width:min(190px,42vw);aspect-ratio:120/84;height:auto;display:block;margin:10px auto 22px;filter:drop-shadow(0 16px 26px rgba(0,0,0,.5))}
 .pod{display:flex;justify-content:center;align-items:flex-end;gap:clamp(6px,2vw,18px);max-width:860px;margin:16px auto 0}
@@ -624,13 +626,15 @@ function nav(){
   n.innerHTML=t.map(([id,l,dot])=>`<button data-act="tab" data-t="${id}" ${S.tab==id?'aria-current="page"':''}>${l}${dot?'<i class="dot" aria-label="pendiente"></i>':''}</button>`).join('')+`<button class="me" data-act="tab" data-t="me" ${S.tab=='me'?'aria-current="page"':''}>${av(S.member,32)}${esc(PM[S.member].n)}</button>`;
 }
 function demobar(){const b=$('#demobar');b.hidden=!S.demo;if(!S.demo)return;const ph=phase();b.innerHTML=`<div class="wrap"><b>Demo con datos de ejemplo · Etapa:</b>${[['noms','Nominaciones'],['vote','Votación'],['wait','Esperando'],['cer','Ceremonia']].map(([k,l])=>`<button data-act="dph" data-p="${k}" aria-pressed="${ph==k}">${l}</button>`).join('')}${S.view=='app'?'<button data-act="logout">Entrar como otra persona</button>':''}<button data-act="undemo">Salir de la demo</button></div>`}
+const EYE_O='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_C='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-7 0-11-7-11-7a19.6 19.6 0 0 1 5.1-5.9M9.9 5.2A9.9 9.9 0 0 1 12 5c7 0 11 7 11 7a19.8 19.8 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
+function eyes(root){root.querySelectorAll('input[type=password]').forEach(i=>{if(i.parentElement.classList.contains('pwbox'))return;const w=document.createElement('span');w.className='pwbox';i.parentNode.insertBefore(w,i);w.appendChild(i);w.insertAdjacentHTML('beforeend',`<button type="button" class="eye" data-act="eye" aria-label="Mostrar contraseña" aria-pressed="false">${EYE_O}</button>`)})}
 function render(){
   CL=null;
   const a=$('#app');nav();demobar();
-  if(S.view!='app'){a.innerHTML=loginView();tick();return}
+  if(S.view!='app'){a.innerHTML=loginView();eyes(a);tick();return}
   if(S.tab=='jury'&&S.member!=JURY)S.tab='home';
   a.innerHTML={home:homeView,noms:nomView,vote:voteView,album:albumView,me:meView,jury:juryView}[S.tab]();
-  tick();
+  eyes(a);tick();
 }
 
 /* ---------- modales ---------- */
@@ -835,6 +839,7 @@ document.addEventListener('click',async e=>{
   else if(a=='ndel'){put('noms/'+S.me,{acc:S.me,member:S.member,items:myNoms().filter(x=>x.id!=id)});toast('Nominación borrada')}
   else if(a=='aadd'){if(b.dataset.k=='f'){S.mf={kind:'batch',mode:'alb',items:[]};batchModal();const inp=$('#modal [data-act=bfiles]');if(inp)inp.click()}else{S.mf={kind:'alb',k:'t',t:'',ppl:[]};albumModal()}}
   else if(a=='adel'){put('album/'+S.me,{acc:S.me,member:S.member,items:myAlbum().filter(x=>x.id!=id)});toast('Borrado del álbum')}
+  else if(a=='eye'){const i=b.parentElement.querySelector('input');const show=i.type=='password';i.type=show?'text':'password';b.innerHTML=show?EYE_C:EYE_O;b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');b.setAttribute('aria-pressed',show);i.focus()}
   else if(a=='mclose')closeModal();
   else if(a=='zoom'){const x=NOMS().find(x=>x.id==id);if(!x)return;S.mf=null;openModal(`<p class="kick">${esc(CM[x.cat]?CM[x.cat].t:'')}</p><h3>${esc(ntitle(x))}</h3>${x.a||x.ph!=null?`<div class="zm">${media(x,'',true)}</div>`:''}${x.d?`<p style="margin-top:12px">${esc(x.d)}</p>`:''}<div class="row" style="margin-top:14px">${mini(linked(x),30)}<span class="mut">${esc(linkTxt(x))}</span></div>`)}
   else if(a=='bpick'){const it=S.mf.items[+b.dataset.i],k=b.dataset.k;if(Array.isArray(it[k]))it[k]=it[k].includes(id)?it[k].filter(x=>x!=id):[...it[k],id];else it[k]=it[k]==id?null:id;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',Array.isArray(it[k])?it[k].includes(x.dataset.id):it[k]==x.dataset.id))}
