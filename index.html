@@ -441,12 +441,13 @@ function stat(id){let voted=false,nv=0,img=null,on=false;Object.values(D.members
 const url=(a,u)=>u&&(/^(blob:|\/_blob\/|https:)/.test(u))?u:'/_blob/'+encodeURIComponent(a);
 function av(id,s=56){const p=PM[id];if(!p)return '';const st=stat(id),im=st.img?url(st.img.a,st.img.u):p.img;return `<span class="av" style="--s:${s}px;--a:${p.a};--b:${p.b}">${im?`<img src="${esc(im)}" alt="">`:esc(p.n[0])}</span>`}
 const mini=(ids,s=26)=>ids.length?`<span class="mini">${ids.map(id=>av(id,s)).join('')}</span>`:'';
-const names=ids=>joinN(ids.filter(id=>PM[id]).map(id=>PM[id].n));
+const names=ids=>ids.includes('_all')?'todos':ids.includes('_none')?'nadie del grupo':joinN(ids.filter(id=>PM[id]).map(id=>PM[id].n));
+const expand=a=>(a||[]).includes('_all')?P.map(p=>p.id):(a||[]).filter(id=>PM[id]);
 function media(x,cls='',ctl=false){const sm=/\b(th|tn)\b/.test(cls)&&x.tu;if(x.a&&sm&&x.mt!='vid')return `<img class="md ${cls}" src="${esc(x.tu)}" alt="" loading="lazy">`;if(x.a)return x.mt=='vid'?`<video class="md ${cls}" src="${esc(url(x.a,x.u))}" preload="metadata" playsinline ${ctl?'controls':'muted'}></video>`:`<img class="md ${cls}" src="${esc(url(x.a,x.u))}" alt="" loading="lazy">`;if(x.ph!=null)return `<span class="md ph ${cls}" style="--h:${x.ph}"><i>${x.mt=='vid'?'video':'foto'} de ejemplo</i></span>`;return `<span class="md qt ${cls}"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M4 30c-2-6-3-11 0-17C7 6 12 3 17 2l1 4c-4 2-7 5-7 9 3 0 6 3 6 7s-3 8-7 8c-3 0-5-1-6 0zm20 0c-2-6-3-11 0-17 3-7 8-10 13-11l1 4c-4 2-7 5-7 9 3 0 6 3 6 7s-3 8-7 8c-3 0-5-1-6 0z" fill="currentColor"/></svg></span>`}
-const ntitle=x=>x.t||(CM[x.cat]&&CM[x.cat].k=='med'&&x.took&&PM[x.took]?(x.mt=='vid'?'Video':'Foto')+' de '+PM[x.took].n:'Sin título');
+const ntitle=x=>x.t||(CM[x.cat]&&CM[x.cat].k=='med'?(x.mt=='vid'?'Video':'Foto')+(PM[x.took]?' de '+PM[x.took].n:' sin título'):'Sin título');
 const unq=t=>String(t).replace(/^["“”«'\s]+|["“”»'\s]+$/g,'');
-const linked=x=>[...new Set([...(x.ppl||[]),...(x.took?[x.took]:[])])].filter(id=>PM[id]);
-const linkTxt=x=>CM[x.cat]&&CM[x.cat].k=='med'?[x.ppl&&x.ppl.length?'Aparecen: '+names(x.ppl):'',x.took?(CM[x.cat].id=='meme'?'Lo hizo: ':'La sacó: ')+names([x.took]):''].filter(Boolean).join(' · '):'Con '+names(x.ppl||[]);
+const linked=x=>[...new Set([...expand(x.ppl),...(x.took=='_all'?P.map(p=>p.id):PM[x.took]?[x.took]:[])])];
+const linkTxt=x=>{const p=x.ppl||[];if(CM[x.cat]&&CM[x.cat].k=='med'){const a=p.includes('_all')?'Aparecen todos':p.includes('_none')?'No aparece nadie del grupo':p.length?'Aparecen: '+names(p):'';const meme=CM[x.cat].id=='meme';const t=x.took=='_all'?(meme?'Lo hicimos todos':'La sacamos todos'):x.took=='_none'?(meme?'Lo hizo alguien de fuera':'La sacó alguien de fuera'):x.took?(meme?'Lo hizo: ':'La sacó: ')+names([x.took]):'';return [a,t].filter(Boolean).join(' · ')}if(p.includes('_all'))return 'Con todo el grupo';if(p.includes('_none'))return 'Sin personas del grupo';return p.length?'Con '+names(p):''};
 const NOMS=()=>Object.entries(D.noms).flatMap(([acc,d])=>((d&&d.items)||[]).map(it=>({...it,acc})));
 const ALBUM=()=>Object.entries(D.album).flatMap(([acc,d])=>((d&&d.items)||[]).map(it=>({...it,acc}))).sort((a,b)=>(a.at||0)-(b.at||0));
 const myNoms=()=>((D.noms[S.me]||{}).items||[]).slice();
@@ -640,7 +641,10 @@ function render(){
 /* ---------- modales ---------- */
 function openModal(html){const m=$('#modal');m.innerHTML=`<div class="card">${html}<button class="mx" data-act="mclose" aria-label="Cerrar">×</button></div>`;m.hidden=false;const f=m.querySelector('input:not([type=file]),textarea');if(f)f.focus()}
 const closeModal=()=>{$('#modal').hidden=true;S.mf=null};
-const pickRow=(key,multi)=>`<div class="pick" data-key="${key}">${P.map(p=>{const on=multi?S.mf[key].includes(p.id):S.mf[key]==p.id;return `<button type="button" data-act="mpick" data-k="${key}" data-id="${p.id}" aria-pressed="${on}">${av(p.id,32)}${esc(p.n)}</button>`}).join('')}</div>`;
+const EXTRA=[['_all','Todos','8'],['_none','Nadie','–']];
+const exAv=g=>`<span class="av" style="--s:32px;--a:#3d6b57;--b:#1b3a2d;font:800 14px/1 Nunito,sans-serif">${g}</span>`;
+const tog=(arr,id)=>id[0]=='_'?(arr.includes(id)?[]:[id]):(s=>s.includes(id)?s.filter(x=>x!=id):[...s,id])(arr.filter(x=>x[0]!='_'));
+const pickRow=(key,multi)=>`<div class="pick" data-key="${key}">${P.map(p=>{const on=multi?S.mf[key].includes(p.id):S.mf[key]==p.id;return `<button type="button" data-act="mpick" data-k="${key}" data-id="${p.id}" aria-pressed="${on}">${av(p.id,32)}${esc(p.n)}</button>`}).join('')}${key=='m'?'':EXTRA.map(([id,l,g])=>{const on=multi?S.mf[key].includes(id):S.mf[key]==id;return `<button type="button" data-act="mpick" data-k="${key}" data-id="${id}" aria-pressed="${on}">${exAv(g)}${l}</button>`}).join('')}</div>`;
 function fileBox(accept,lbl){const f=S.mf;const prev=f.prev?(f.prevV?`<video class="md" src="${esc(f.prev)}" muted playsinline></video>`:`<img class="md" src="${esc(f.prev)}" alt="">`):(f.a||f.ph!=null?media(f):'');return `<div class="fbox">${prev}<label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">${f.prev||f.a||f.ph!=null?'Cambiar archivo':lbl}<input type="file" accept="${accept}" data-act="mfile" hidden></label></div>`}
 function nomModal(){
   const f=S.mf,c=CM[f.cat],med=c.k=='med';
@@ -649,11 +653,11 @@ function nomModal(){
   <label class="f">¿Quién aparece?</label>${pickRow('ppl',true)}<label class="f">¿Quién la sacó o la creó? *</label>${pickRow('took',false)}`
   :`<label class="f" for="mt">Título corto *</label><input class="in" id="mt" maxlength="90" required value="${esc(f.t)}" placeholder="${c.sec.id=='s6'?'La frase o el titular':'Ponle nombre a la historia'}">
   <label class="f" for="md">Cuéntala (opcional)</label><textarea class="in" id="md" maxlength="500">${esc(f.d)}</textarea>
-  <label class="f">Foto (opcional)</label>${fileBox('image/*','Agregar foto')}<label class="f">¿A quién del grupo está vinculada? *</label>${pickRow('ppl',true)}`}
+  <label class="f">Foto (opcional)</label>${fileBox('image/*','Agregar foto')}<label class="f">¿A quién del grupo está vinculada? *</label><p class="mut sm" style="margin:-2px 0 8px">Si es alguien externo o no involucra a nadie del grupo, marca Nadie.</p>${pickRow('ppl',true)}`}
   ${seen(c.id,f.id)}<p class="err" id="merr"></p><div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn g" id="msave">Guardar</button></div></form>`);
 }
 const MEDC=()=>CATS.filter(c=>c.k=='med');
-const bpick=(i,k,multi)=>{const it=S.mf.items[i];return `<div class="pick sm3">${P.map(p=>{const on=multi?it[k].includes(p.id):it[k]==p.id;return `<button type="button" data-act="bpick" data-i="${i}" data-k="${k}" data-id="${p.id}" aria-pressed="${on}">${av(p.id,26)}${esc(p.n)}</button>`}).join('')}</div>`};
+const bpick=(i,k,multi)=>{const it=S.mf.items[i];return `<div class="pick sm3">${P.map(p=>{const on=multi?it[k].includes(p.id):it[k]==p.id;return `<button type="button" data-act="bpick" data-i="${i}" data-k="${k}" data-id="${p.id}" aria-pressed="${on}">${av(p.id,26)}${esc(p.n)}</button>`}).join('')}${EXTRA.map(([id,l,g])=>{const on=multi?it[k].includes(id):it[k]==id;return `<button type="button" data-act="bpick" data-i="${i}" data-k="${k}" data-id="${id}" aria-pressed="${on}">${exAv(g).replace('--s:32px','--s:26px')}${l}</button>`}).join('')}</div>`};
 function batchModal(){
   const f=S.mf,nom=f.mode=='nom',n=f.items.length;
   openModal(`<form data-form="batch"><p class="kick">${nom?'Registros y contenido':'Fotos del año'}</p><h3>${nom?'Subir fotos y videos para nominar':'Subir fotos y videos del año'}</h3><p class="mut" style="margin-top:6px">Elige varias de una vez y después completa la info de cada una.${nom?' Cada foto va vinculada a quién la sacó.':''}</p><p class="hint">También puedes subir videos de hasta 50 MB (unos 30 segundos). Tip: los videos guardados desde WhatsApp pesan poco y se ven en todos los celulares.</p>
@@ -842,9 +846,9 @@ document.addEventListener('click',async e=>{
   else if(a=='eye'){const i=b.parentElement.querySelector('input');const show=i.type=='password';i.type=show?'text':'password';b.innerHTML=show?EYE_C:EYE_O;b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');b.setAttribute('aria-pressed',show);i.focus()}
   else if(a=='mclose')closeModal();
   else if(a=='zoom'){const x=NOMS().find(x=>x.id==id);if(!x)return;S.mf=null;openModal(`<p class="kick">${esc(CM[x.cat]?CM[x.cat].t:'')}</p><h3>${esc(ntitle(x))}</h3>${x.a||x.ph!=null?`<div class="zm">${media(x,'',true)}</div>`:''}${x.d?`<p style="margin-top:12px">${esc(x.d)}</p>`:''}<div class="row" style="margin-top:14px">${mini(linked(x),30)}<span class="mut">${esc(linkTxt(x))}</span></div>`)}
-  else if(a=='bpick'){const it=S.mf.items[+b.dataset.i],k=b.dataset.k;if(Array.isArray(it[k]))it[k]=it[k].includes(id)?it[k].filter(x=>x!=id):[...it[k],id];else it[k]=it[k]==id?null:id;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',Array.isArray(it[k])?it[k].includes(x.dataset.id):it[k]==x.dataset.id))}
+  else if(a=='bpick'){const it=S.mf.items[+b.dataset.i],k=b.dataset.k;if(Array.isArray(it[k]))it[k]=tog(it[k],id);else it[k]=it[k]==id?null:id;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',Array.isArray(it[k])?it[k].includes(x.dataset.id):it[k]==x.dataset.id))}
   else if(a=='brm'){S.mf.items.splice(+b.dataset.i,1);rerenderModal()}
-  else if(a=='mpick'){const k=b.dataset.k;if(Array.isArray(S.mf[k])){const s=S.mf[k];S.mf[k]=s.includes(id)?s.filter(x=>x!=id):[...s,id]}else S.mf[k]=S.mf[k]==id?null:id;$('#modal').querySelectorAll(`[data-k="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',Array.isArray(S.mf[k])?S.mf[k].includes(x.dataset.id):S.mf[k]==x.dataset.id))}
+  else if(a=='mpick'){const k=b.dataset.k;if(Array.isArray(S.mf[k]))S.mf[k]=tog(S.mf[k],id);else S.mf[k]=S.mf[k]==id?null:id;$('#modal').querySelectorAll(`[data-k="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',Array.isArray(S.mf[k])?S.mf[k].includes(x.dataset.id):S.mf[k]==x.dataset.id))}
   else if(a=='vadd'||a=='vsub'){const c=vcats()[S.vi],bb=S.draft[c.id]||(S.draft[c.id]={}),v=bb[id]||0;if(a=='vadd'){if(sum(bb)>=PTS){toast('Ya repartiste tus 6 votos. Quita alguno con −.');return}bb[id]=v+1}else{if(v<=1)delete bb[id];else bb[id]=v-1}const y=window.scrollY;render();window.scrollTo(0,y);saveVotes()}
   else if(a=='vprev'){S.vi--;render();window.scrollTo(0,0)}
   else if(a=='vnext'){const VC=vcats();if(S.vi<VC.length-1){S.vi++;render();window.scrollTo(0,0)}else{const miss=VC.findIndex(c=>sum(S.draft[c.id])<PTS);if(miss>=0){S.vi=miss;render();window.scrollTo(0,0);toast('Te falta repartir votos en este premio.')}else{S.done=true;render();window.scrollTo(0,0)}}}
@@ -888,7 +892,7 @@ document.addEventListener('submit',async e=>{
     if(needFile&&!m.file&&!m.a&&m.ph==null){err.textContent='Falta elegir la foto o el video.';return}
     if(k=='nom'&&c.k=='med'&&!m.took){err.textContent='Indica quién la sacó o la creó.';return}
     if(k=='nom'&&c.k!='med'&&!t.trim()){err.textContent='Ponle un título.';return}
-    if(k=='nom'&&c.k!='med'&&!m.ppl.length){err.textContent='Vincúlala a al menos una persona del grupo.';return}
+    if(k=='nom'&&c.k!='med'&&!m.ppl.length){err.textContent='Elige a alguien del grupo, o marca Todos o Nadie.';return}
     if(k=='alb'&&m.k=='t'&&!t.trim()){err.textContent='Escribe tu mensaje.';return}
     const btn=$('#msave');btn.disabled=true;
     try{let up=null;if(m.file){btn.textContent='Subiendo…';up=await upload(m.file)}
