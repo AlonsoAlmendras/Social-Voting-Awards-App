@@ -874,7 +874,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.b
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('jsec'))S.jopen[t.dataset.s]=t.open},true);
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,k=f.dataset.form;
-  if(k=='login'){const ok=await doLogin($('#lpw').value);if(!ok)$('#lerr').textContent='Contraseña incorrecta.'}
+  if(k=='login'){const ok=await doLogin($('#lpw').value);if(!ok)$('#lerr').textContent=S.lastErr&&!/invalid login credentials/i.test(S.lastErr)?'No se pudo entrar: '+S.lastErr:'Contraseña incorrecta.'}
   else if(k=='newpw'){const a=$('#np1').value,b=$('#np2').value;if(a.length<6){$('#lerr').textContent='Usa al menos 6 caracteres.';return}if(a!==b){$('#lerr').textContent='Las contraseñas no coinciden.';return}if(S.sb&&!S.demo){const r=await SB.auth.updateUser({password:a});if(r.error){$('#lerr').textContent=sbMsg(r.error);return}await SB.from('profiles').update({must_change:false}).eq('id',S.me);S.must=false;await sbLoad();enter();toast('¡Contraseña guardada!');return}if(S.demo)S.me='acc-'+S.lmem;await setPw(S.lmem,a);S.member=S.lmem;enter();toast('¡Contraseña guardada!')}
   else if(k=='chpw'){const cl=D.members[S.me];const cur=$('#cp0').value,nw=$('#cp1').value;if(S.sb&&!S.demo){if(nw.length<6){$('#cperr').textContent='Usa al menos 6 caracteres.';return}const ck=await SB.auth.signInWithPassword({email:mail(S.member),password:cur});if(ck.error){$('#cperr').textContent='La contraseña actual no es correcta.';return}const r=await SB.auth.updateUser({password:nw});if(r.error){$('#cperr').textContent=sbMsg(r.error);return}toast('Contraseña cambiada');$('#cp0').value='';$('#cp1').value='';return}const ok=cl&&(S.demo&&cl.demo?cur==='demo':(await sha(`pg26:${S.member}:${cl.salt}:${cur}`))===cl.pw);if(!ok){$('#cperr').textContent='La contraseña actual no es correcta.';return}if(nw.length<6){$('#cperr').textContent='Usa al menos 6 caracteres.';return}await setPw(S.member,nw);toast('Contraseña cambiada')}
   else if(k=='nom'||k=='alb'){
@@ -948,7 +948,7 @@ async function sbUpload(file,blob,mt){
   if(mt=='img'){try{const bm=await createImageBitmap(blob);const k=Math.min(1,480/Math.max(bm.width,bm.height));const cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);const tb=await new Promise(r=>cv.toBlob(r,'image/jpeg',.8));if(tb){const ta=`${S.me}/${id}_t.jpg`;if(!(await SB.storage.from('fotos').upload(ta,tb,{contentType:'image/jpeg'})).error){out.ta=ta;out.tu=pubUrl(ta)}}}catch(e){}}
   return out;
 }
-async function sbLogin(pw){const r=await SB.auth.signInWithPassword({email:mail(S.lmem),password:pw});if(r.error)return false;S.me=r.data.user.id;await sbAfterAuth();return true}
+async function sbLogin(pw){S.lastErr='';const r=await SB.auth.signInWithPassword({email:mail(S.lmem),password:pw});if(r.error){S.lastErr=r.error.message||String(r.error);return false}S.me=r.data.user.id;await sbAfterAuth();return true}
 async function sbAfterAuth(){
   const p=(await SB.from('profiles').select('*').eq('id',S.me).maybeSingle()).data;
   if(!p){toast('Este usuario no es parte del grupo.');await SB.auth.signOut();S.me=null;S.view='login';S.lstep='pick';render();return}
