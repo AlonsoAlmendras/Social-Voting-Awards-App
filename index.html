@@ -615,7 +615,7 @@ function juryView(){
   const close=results().map(r=>{if(!r.all[0]||!r.all[0].v)return null;if(r.g[0]&&r.g[0].items.some(x=>x.o.m.includes(sel)))return null;const mine=r.all.filter(x=>x.o.m.includes(sel)).sort((a,b)=>b.v-a.v)[0];if(!mine)return null;const top=r.all[0]?r.all[0].v:0;return{c:r.c,mine,gap:top-mine.v,lead:r.g[0]?r.g[0].items.map(x=>x.o.n):[]}}).filter(Boolean).sort((a,b)=>a.gap-b.gap).slice(0,8);
   const jb=(c,o,d,l,lbl)=>`<button class="jb" data-act="jadd" data-c="${c}" data-o="${esc(o)}" data-d="${d}" aria-label="${esc(lbl)}">${l}</button>`;
   return `<section class="band"><div class="wrap"><p class="kick">Solo para Cholo</p><h2>Panel del jurado</h2><p class="lead" style="margin-top:8px">Mira quién va con menos premios y súmale puntos donde quieras para ir probando cómo cambian los resultados. En la ceremonia no se muestran puntajes, así que no se nota.</p>
-  <p class="warn" style="margin-top:16px">Esto muestra resultados parciales. No lo proyectes ni lo compartas.</p>
+  <p class="warn" style="margin-top:16px">Esto muestra resultados parciales. No lo proyectes ni lo compartas.</p><div class="row" style="margin-top:12px"><button class="btn" data-act="wxprev">Vista previa del bonus secreto</button></div>
   <div class="jsum"><div><b class="cz">${nPts}</b><span>${nPts==1?'punto sumado':'puntos sumados'} por ti en ${nCat} ${nCat==1?'premio':'premios'}</span></div><span class="lg"><i class="lv"></i>Votos del grupo</span><span class="lg"><i class="la"></i>Sumados por ti</span>${nPts?`<button class="btn" data-act="jclr">${S.jclr?'¿Seguro? Toca de nuevo para quitar todo':'Quitar todos mis puntos'}</button>`:''}</div>
   <div class="jgrid"><div class="card"><h3>Premios por persona</h3><p class="mut sm" style="margin-top:4px">Con tus puntos incluidos.</p><div style="overflow-x:auto"><table class="jt"><thead><tr><th>Persona</th><th>1° lugares</th><th>Premios</th><th></th></tr></thead><tbody>
   ${rows.map(p=>{const a=aw[p.id];return `<tr class="${a.win.length?'':'z'}${p.id==sel?' sel':''}"><td><span class="nm">${av(p.id,34)}${esc(p.n)}</span></td><td><span class="wn">${a.win.length}</span> <span class="mut sm">+${a.pod} podios</span></td><td><div class="aw">${a.win.map(t=>`<span>${esc(t)}</span>`).join('')}</div></td><td><button data-act="jsel" data-id="${p.id}">Ver opciones</button></td></tr>`}).join('')}
@@ -749,7 +749,7 @@ function rStage(){
   if(st.k=='final'&&nx&&nx.k=='end')lbl='Terminar';
   if(st.k=='al'&&nx&&nx.k=='end')lbl='Terminar';
   if(!wx&&nx&&nx.k=='wx')lbl='Terminar';
-  if(wx)lbl=st.s.t=='notif'?'Abrir':nx&&nx.k!='wx'?'Cerrar':'Siguiente';
+  if(wx)lbl=st.s.t=='notif'?'Abrir':!nx||nx.k!='wx'?'Cerrar':'Siguiente';
   $('#nx').textContent=lbl;
   let h='';
   if(st.k=='open')h=`<div><svg class="big in" viewBox="0 0 200 260" aria-hidden="true"><use href="#trophy"/></svg><p class="kick in d1">Sábado 19 de diciembre · Cierre de año</p><h1 class="in d2">Premios del Grupo 2026</h1><p class="lead in d3">${S.steps.filter(s=>s.k=='cat').length} premios · ${P.filter(p=>stat(p.id).voted).length} votantes · 6 votos por persona en cada premio</p></div>`;
@@ -774,7 +774,9 @@ function rStage(){
   if(st.k=='end')celebrate();
   if(wx)wxAfter(st);
 }
-async function openStage(){if(S.sb&&!S.demo){try{toast('Contando votos…');await sbTally()}catch(e){toast('El conteo se abre a la hora de la ceremonia, solo para quien presenta.');return}}WR=S.demo?window.WRAPPED_DEMO||null:null;if(S.sb&&!S.demo){try{const r=await SB.from('extra').select('data').eq('id',1).maybeSingle();WR=r&&r.data?r.data.data:null}catch(e){WR=null}}build();S.step=0;$('#stage').hidden=false;document.body.style.overflow='hidden';rStage();$('#nx').focus()}
+async function openStage(){if(S.sb&&!S.demo){try{toast('Contando votos…');await sbTally()}catch(e){toast('El conteo se abre a la hora de la ceremonia, solo para quien presenta.');return}}await wxLoad();build();S.step=0;$('#stage').hidden=false;document.body.style.overflow='hidden';rStage();$('#nx').focus()}
+async function wxLoad(){WR=S.demo?window.WRAPPED_DEMO||null:null;if(S.sb&&!S.demo){try{const r=await SB.from('extra').select('data').eq('id',1).maybeSingle();WR=r&&r.data?r.data.data:null}catch(e){WR=null}}}
+async function wxPreview(){await wxLoad();if(!WR||!WR.slides||!WR.slides.length){toast(S.demo?'En la demo no hay bonus cargado.':'Todavía no hay bonus cargado: falta ejecutar bonus.sql en Supabase.');return}S.steps=WR.slides.map((s,i)=>({k:'wx',s,i}));$('#jump').innerHTML='<option value="">Ir a…</option>';S.step=0;$('#stage').hidden=false;document.body.style.overflow='hidden';rStage();$('#nx').focus()}
 function exitStage(){clearTimeout(wxT);$('#stage').hidden=true;document.body.style.overflow='';cancelAnimationFrame(cfr);$('#cf').getContext('2d').clearRect(0,0,9999,9999);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 function go(i){S.step=Math.max(0,Math.min(S.steps.length-1,i));rStage()}
 
@@ -925,6 +927,7 @@ document.addEventListener('click',async e=>{
   else if(a=='jsp'){spModal()}
   else if(a=='jspdel'){const cfg=clone(D.cfg);cfg.sp=(cfg.sp||[]).filter((_,i)=>i!=+b.dataset.i);put('cfg/main',cfg)}
   else if(a=='open')openStage();
+  else if(a=='wxprev')wxPreview();
   else if(a=='next'){if(S.step<S.steps.length-1)go(S.step+1);else exitStage()}
   else if(a=='prev')go(S.step-1);
   else if(a=='exit')exitStage();
