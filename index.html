@@ -421,7 +421,7 @@ const CATS=[
 ].map(([s,id,t,d])=>{const sec=SECS.find(x=>x.id==s);return{id,t,d,sec,k:sec.g==1?'p':s=='s7'?'med':'txt'}});
 const CM=Object.fromEntries(CATS.map(c=>[c.id,c]));
 const G2=CATS.filter(c=>c.k!='p');
-const T={nom:new Date('2026-12-17T23:59:59-03:00'),vote:new Date('2026-12-18T23:59:59-03:00'),album:new Date('2026-12-19T16:00:00-03:00'),cer:new Date('2026-12-19T18:00:00-03:00')};
+const T={nom:new Date('2026-12-17T23:59:59-03:00'),vote:new Date('2026-12-19T16:00:00-03:00'),album:new Date('2026-12-19T16:00:00-03:00'),cer:new Date('2026-12-19T18:00:00-03:00')};
 
 /* ---------- estado ---------- */
 const D={members:{},noms:{},album:{},votes:{},cfg:{ov:{},sp:[]},pub:null};
@@ -487,7 +487,7 @@ const tick=()=>document.querySelectorAll('[data-cd]').forEach(el=>{el.innerHTML=
 setInterval(tick,1000);
 
 /* ---------- vistas ---------- */
-function tline(){const pi=PI[phase()];const it=[['Nominaciones','Hasta el jueves 17, 23:59',0],['Votación','Viernes 18, hasta las 23:59',1],['Fotos del año','Hasta el sábado 19, 16:00',2],['Ceremonia','Sábado 19, 18:00',3]];return `<ul class="tline">${it.map(([t,d,i])=>`<li class="${i<pi?'done':i==pi?'on':''}"><i></i><b>${t}</b><span>${d}</span></li>`).join('')}</ul>`}
+function tline(){const pi=PI[phase()];const it=[['Nominaciones','Hasta el jueves 17, 23:59',0],['Votación','Viernes 18 al sábado 19, 16:00',1],['Fotos del año','Hasta el sábado 19, 16:00',2],['Ceremonia','Sábado 19, 18:00',3]];return `<ul class="tline">${it.map(([t,d,i])=>`<li class="${i<pi?'done':i==pi?'on':''}"><i></i><b>${t}</b><span>${d}</span></li>`).join('')}</ul>`}
 const PH={noms:['Las nominaciones cierran en','nom','Hasta el jueves 17 a las 23:59 puedes subir fotos, momentos, chismes y frases para nominar. La votación abre el viernes 18.'],vote:['La votación cierra en','vote','La votación está abierta: tienes 6 votos por premio para repartir como quieras.'],wait:['La ceremonia comienza en','cer','Los votos están sellados. Nos vemos el sábado 19 a las 18:00.'],cer:['','','¡Hoy es la ceremonia!']};
 
 function loginView(){
@@ -571,7 +571,7 @@ function voteView(){
   if(!S.demo&&!S.vready)return `<section class="band"><div class="wrap"><div class="card"><h2>Cargando tus votos…</h2></div></div></section>`;
   if(!S.draft)S.draft=clone((D.votes[S.me]||{}).b);
   const VC=vcats();
-  if(ph!='vote'||S.done){const b=S.draft;return `<section class="band"><div class="wrap"><div class="card"><h2>${ph=='vote'?'¡Listo! Tus votos quedaron guardados':'La votación cerró'}</h2><p class="mut" style="margin-top:8px">Solo tú ves esto. ${ph=='vote'?'Puedes cambiarlos hasta el viernes 18 a las 23:59.':''}</p>
+  if(ph!='vote'||S.done){const b=S.draft;return `<section class="band"><div class="wrap"><div class="card"><h2>${ph=='vote'?'¡Listo! Tus votos quedaron guardados':'La votación cerró'}</h2><p class="mut" style="margin-top:8px">Solo tú ves esto. ${ph=='vote'?'Puedes cambiarlos hasta el sábado 19 a las 16:00.':''}</p>
     <ul class="mine">${VC.map(c=>{const o=optsOf(c).filter(o=>(b[c.id]||{})[o.id]);return `<li><span>${esc(c.t)}</span><b>${o.length?esc(o.map(x=>`${x.n} (${b[c.id][x.id]})`).join(', ')):'Sin votos'}</b></li>`}).join('')}</ul>
     ${ph=='vote'?'<div class="row" style="margin-top:20px"><button class="btn g" data-act="vedit">Cambiar mis votos</button></div>':''}</div></div></section>`}
   S.vi=Math.max(0,Math.min(S.vi,VC.length-1));
@@ -855,7 +855,7 @@ document.addEventListener('click',async e=>{
   else if(a=='lpick'){S.lmem=id;S.lstep='pw';render();const i=$('#lpw');if(i)i.focus()}
   else if(a=='lback'){S.lstep='pick';render()}
   else if(a=='logout'){if(S.sb&&!S.demo){await SB.auth.signOut();S.me=null}try{localStorage.removeItem(LS+(S.demo?'d':'')+':'+S.me)}catch(err){}S.member=null;S.view='login';S.lstep='pick';render()}
-  else if(a=='nudge'){const ph=phase(),miss=P.filter(p=>ph=='noms'?!stat(p.id).on:!stat(p.id).voted).map(p=>p.n);const msg=ph=='noms'?`🎄 ¡Hola grupo! Hasta el jueves 17 a las 23:59 hay plazo para subir nominaciones a los Premios del Grupo 2026.${miss.length?` Faltan por entrar: ${joinN(miss)}.`:''} 🏆`:`🎄 ¡Hola grupo! Faltan ${joinN(miss)} por terminar de votar en los Premios del Grupo 2026. La votación cierra el viernes 18 a las 23:59 🏆`;try{await navigator.clipboard.writeText(msg);toast('Recordatorio copiado. Pégalo en el WhatsApp.')}catch(err){toast('No se pudo copiar automáticamente.')}}
+  else if(a=='nudge'){const ph=phase(),miss=P.filter(p=>ph=='noms'?!stat(p.id).on:!stat(p.id).voted).map(p=>p.n);const msg=ph=='noms'?`🎄 ¡Hola grupo! Hasta el jueves 17 a las 23:59 hay plazo para subir nominaciones a los Premios del Grupo 2026.${miss.length?` Faltan por entrar: ${joinN(miss)}.`:''} 🏆`:`🎄 ¡Hola grupo! Faltan ${joinN(miss)} por terminar de votar en los Premios del Grupo 2026. La votación cierra el sábado 19 a las 16:00 🏆`;try{await navigator.clipboard.writeText(msg);toast('Recordatorio copiado. Pégalo en el WhatsApp.')}catch(err){toast('No se pudo copiar automáticamente.')}}
   else if(a=='nadd'){if(S.tab!='noms'){S.tab='noms';render()}const c=CM[b.dataset.cat];if(c.k=='med'){S.mf={kind:'batch',mode:'nom',cat:c.id,items:[]};batchModal();const inp=$('#modal [data-act=bfiles]');if(inp)inp.click()}else{S.mf={kind:'nom',cat:c.id,t:'',d:'',ppl:[],took:null};nomModal()}}
   else if(a=='nedit'){const x=myNoms().find(x=>x.id==id);if(!x)return;S.mf={kind:'nom',...clone(x),ppl:(x.ppl||[]).slice()};nomModal()}
   else if(a=='ndel'){put('noms/'+S.me,{acc:S.me,member:S.member,items:myNoms().filter(x=>x.id!=id)});toast('Nominación borrada')}
