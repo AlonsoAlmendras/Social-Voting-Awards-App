@@ -450,7 +450,7 @@ function av(id,s=56){const p=PM[id];if(!p)return '';const st=stat(id),ov=(D.avs|
 const mini=(ids,s=26)=>ids.length?`<span class="mini">${ids.map(id=>av(id,s)).join('')}</span>`:'';
 const names=ids=>ids.includes('_all')?'todos':ids.includes('_none')?'nadie del grupo':joinN(ids.filter(id=>PM[id]).map(id=>PM[id].n));
 const expand=a=>(a||[]).includes('_all')?P.map(p=>p.id):(a||[]).filter(id=>PM[id]);
-function media(x,cls='',ctl=false){const sm=/\b(th|tn)\b/.test(cls)&&x.tu;if(x.a&&sm&&x.mt!='vid')return `<img class="md ${cls}" src="${esc(x.tu)}" alt="" loading="lazy">`;if(x.a)return x.mt=='vid'?`<video class="md ${cls}" src="${esc(url(x.a,x.u))}" preload="metadata" playsinline ${ctl?'controls':'muted'}></video>`:`<img class="md ${cls}" src="${esc(url(x.a,x.u))}" alt="" loading="lazy">`;if(x.ph!=null)return `<span class="md ph ${cls}" style="--h:${x.ph}"><i>${x.mt=='vid'?'video':'foto'} de ejemplo</i></span>`;return `<span class="md qt ${cls}"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M4 30c-2-6-3-11 0-17C7 6 12 3 17 2l1 4c-4 2-7 5-7 9 3 0 6 3 6 7s-3 8-7 8c-3 0-5-1-6 0zm20 0c-2-6-3-11 0-17 3-7 8-10 13-11l1 4c-4 2-7 5-7 9 3 0 6 3 6 7s-3 8-7 8c-3 0-5-1-6 0z" fill="currentColor"/></svg></span>`}
+function media(x,cls='',ctl=false){const sm=/\b(th|tn)\b/.test(cls)&&x.tu;if(x.a&&sm&&x.mt!='vid')return `<img class="md ${cls}" src="${esc(x.tu)}" alt="" loading="lazy">`;if(x.a)return x.mt=='vid'?`<video class="md ${cls}" src="${esc(url(x.a,x.u))}" preload="${ctl?'metadata':'none'}" playsinline ${ctl?'controls':'muted'}></video>`:`<img class="md ${cls}" src="${esc(url(x.a,x.u))}" alt="" loading="lazy">`;if(x.ph!=null)return `<span class="md ph ${cls}" style="--h:${x.ph}"><i>${x.mt=='vid'?'video':'foto'} de ejemplo</i></span>`;return `<span class="md qt ${cls}"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M4 30c-2-6-3-11 0-17C7 6 12 3 17 2l1 4c-4 2-7 5-7 9 3 0 6 3 6 7s-3 8-7 8c-3 0-5-1-6 0zm20 0c-2-6-3-11 0-17 3-7 8-10 13-11l1 4c-4 2-7 5-7 9 3 0 6 3 6 7s-3 8-7 8c-3 0-5-1-6 0z" fill="currentColor"/></svg></span>`}
 const ntitle=x=>x.t||(CM[x.cat]&&CM[x.cat].k=='med'?(x.mt=='vid'?'Video':'Foto')+(PM[x.took]?' de '+PM[x.took].n:' sin título'):'Sin título');
 const unq=t=>String(t).replace(/^["“”«'\s]+|["“”»'\s]+$/g,'');
 const byTxt=x=>PM[x.by]?'Nominada por '+PM[x.by].n:'';
@@ -1180,7 +1180,7 @@ async function sbBoot(){
     if(c){T.nom=new Date(c.nom_end);T.vote=new Date(c.vote_end);T.album=new Date(c.album_end);T.cer=new Date(c.cer_at)}
     const ses=(await SB.auth.getSession()).data.session;
     if(ses){S.me=ses.user.id;await sbAfterAuth()}else{await sbLoad();S.view='login';S.lstep='pick';render()}
-    if(!S.poll)S.poll=setInterval(async()=>{if(S.demo||!S.sb)return;try{await sbLoad();if(S.view=='app'&&S.tab=='jury')await sbTally();if(S.view=='app'&&S.tab=='vote')return;if($('#stage').hidden)render()}catch(e){}},20000);
+    if(!S.poll)S.poll=setInterval(async()=>{if(S.demo||!S.sb||document.hidden)return;try{await sbLoad();if(S.view=='app'&&S.tab=='jury')await sbTally();if(S.view=='app'&&S.tab=='vote')return;if($('#stage').hidden)render()}catch(e){}},45000);
   }catch(e){S.nodb=true;S.view='login';render()}
 }
 
